@@ -16,6 +16,41 @@ const FREE_THRESHOLD     = 120000
 const CORDOBA_COST       = 8000
 const CUSTOMER_KEY       = 'aromascba_customer_v2'
 
+// ── Helpers para el mensaje de WhatsApp ──────────────────────
+
+// Parsea el nombre de un item de promo para extraer producto base y fragancia
+// "[PROMO] Difusor Aromático — Lima & Verbena — Pack 24 u. (Para auto — con colgante)"
+function parsePromoName(name) {
+  const clean = name.replace(/^\[PROMO\]\s*/, '')
+  const withFrag = clean.match(/^(.+?)\s*—\s*(.+?)\s*—\s*(Pack \d+ u\..*?)$/)
+  if (withFrag) return { base: withFrag[1].trim(), fragancia: withFrag[2].trim(), pack: withFrag[3].trim() }
+  const noFrag = clean.match(/^(.+?)\s*—\s*(Pack \d+ u\..*?)$/)
+  if (noFrag) return { base: noFrag[1].trim(), fragancia: null, pack: noFrag[2].trim() }
+  return { base: clean, fragancia: null, pack: '' }
+}
+
+// Agrupa items del carrito: items de promo se unen bajo su producto base
+function groupCartItems(items, useWholesale) {
+  const groups = new Map()
+  for (const item of items) {
+    const price = useWholesale ? item.wholesalePrice : item.price
+    if (item.name.startsWith('[PROMO]')) {
+      const { base, fragancia, pack } = parsePromoName(item.name)
+      const key = `${base}::${pack}`
+      if (!groups.has(key)) {
+        groups.set(key, { label: base.toUpperCase() + (pack ? ` — ${pack}` : ''), brand: item.brand, unitPrice: price, totalQty: 0, totalAmount: 0, variedades: [] })
+      }
+      const g = groups.get(key)
+      g.totalQty += item.qty
+      g.totalAmount += price * item.qty
+      if (fragancia) g.variedades.push({ name: fragancia, qty: item.qty })
+    } else {
+      groups.set(item.id, { label: item.name.toUpperCase(), brand: item.brand, unitPrice: price, totalQty: item.qty, totalAmount: price * item.qty, variedades: [] })
+    }
+  }
+  return Array.from(groups.values())
+}
+
 const SHIPPING_OPTIONS = [
   {
     id: 'cordoba',
@@ -118,30 +153,45 @@ export default function CartPage() {
   }
 
   const buildWA = () => {
-    const lines = items.map(i => {
-      const p = isWholesale ? i.wholesalePrice : i.price
-      return `• ${i.name} x${i.qty} = $${(p * i.qty).toLocaleString('es-AR')}`
-    }).join('\n')
+    const groups = groupCartItems(items, isWholesale)
+    const sep = '—'.repeat(30)
+
+    const customerLines = [
+      `Nombre: ${customer.name}`,
+      customer.dni     ? `DNI/CUIT: ${customer.dni}`                                                  : null,
+      `Celular: ${customer.phone}`,
+      customer.email   ? `Email: ${customer.email}`                                                   : null,
+      customer.address ? `Dirección: ${customer.address}`                                             : null,
+      customer.city    ? `Ciudad: ${customer.city}${customer.province ? `, ${customer.province}` : ''}${customer.cp ? ` CP ${customer.cp}` : ''}` : null,
+    ].filter(Boolean).join('\n')
+
+    const productLines = groups.map((g, idx) => {
+      const lines = [`${idx + 1}. ${g.label}`, `   Marca: ${g.brand}`]
+      if (g.variedades.length > 0) {
+        lines.push('   Fragancias:')
+        g.variedades.forEach(v => lines.push(`   ${v.name} x ${v.qty}`))
+      }
+      lines.push(`   Precio Un.: $${g.unitPrice.toLocaleString('es-AR')}`)
+      lines.push(`   Cantidad: ${g.totalQty} u.`)
+      lines.push(`   Total: $${g.totalAmount.toLocaleString('es-AR')}`)
+      return lines.join('\n')
+    }).join('\n\n')
 
     const shippingLine = shippingId === 'cordoba'
-      ? `📦 Envío Córdoba: ${isFree ? '¡GRATIS! 🎉' : `$${shippingCost.toLocaleString('es-AR')}`}`
-      : `📦 Envío: ${shippingOpt.label} (a coordinar)`
+      ? `Envío Córdoba Capital: ${isFree ? '¡GRATIS!' : `$${shippingCost.toLocaleString('es-AR')}`}`
+      : `Envío: ${shippingOpt.label} (a coordinar)`
 
     return encodeURIComponent(
-      `Hola Aromas Córdoba! 👋\n\n` +
-      `📝 *DATOS DEL PEDIDO*\n` +
-      `👤 ${customer.name}\n` +
-      (customer.dni     ? `🆔 DNI/CUIT: ${customer.dni}\n`   : '') +
-      `📱 Celular: ${customer.phone}\n` +
-      (customer.email   ? `📧 ${customer.email}\n`            : '') +
-      (customer.address ? `📍 ${customer.address}\n`          : '') +
-      (customer.city    ? `🏙️ ${customer.city}${customer.province ? `, ${customer.province}` : ''}${customer.cp ? ` (CP ${customer.cp})` : ''}\n` : '') +
-      `\n🛒 *PRODUCTOS*\n${lines}\n\n` +
+      `Hola, soy cliente de Aura Aromas Córdoba y quiero realizar este pedido:\n\n` +
+      `${customerLines}\n\n` +
+      `Productos:\n${productLines}\n\n` +
+      `${sep}\n` +
       `Subtotal: $${sub.toLocaleString('es-AR')}\n` +
       `${shippingLine}\n` +
-      `*TOTAL: $${total.toLocaleString('es-AR')}*\n\n` +
-      `💳 Pago: ${payMethod === 'efectivo' ? 'Efectivo' : 'Transferencia bancaria'}\n\n` +
-      `Quedo en espera de confirmación. ¡Gracias! 😊`
+      `TOTAL: $${total.toLocaleString('es-AR')}\n` +
+      `${sep}\n` +
+      `Pago: ${payMethod === 'efectivo' ? 'Efectivo' : 'Transferencia bancaria'}\n\n` +
+      `Gracias! ✨`
     )
   }
 
