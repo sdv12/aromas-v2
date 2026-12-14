@@ -13,12 +13,12 @@ export default function Offers() {
   return (
     <div>
       <div className="bg-gradient-to-r from-red-600 to-red-500 text-white py-10 px-4 text-center">
-        <div className="flex items-center justify-center gap-2 mb-2">
+        <div className="fade-in-up flex items-center justify-center gap-2 mb-2">
           <Tag size={28} />
           <h1 className="text-3xl font-extrabold">Ofertas Especiales</h1>
         </div>
-        <p className="text-red-100 text-lg mb-4">Descuentos de hasta 30% en productos seleccionados</p>
-        <div className="flex items-center justify-center gap-2 text-sm text-red-200">
+        <p className="fade-in-up text-red-100 text-lg mb-4" style={{ animationDelay: '80ms' }}>Descuentos de hasta 30% en productos seleccionados</p>
+        <div className="fade-in-up flex items-center justify-center gap-2 text-sm text-red-200" style={{ animationDelay: '150ms' }}>
           <Clock size={15} />
           <span>Ofertas válidas por tiempo limitado · Stock sujeto a disponibilidad</span>
         </div>
@@ -38,7 +38,7 @@ export default function Offers() {
             <p className="text-gray-500 dark:text-gray-400">No hay ofertas disponibles en este momento.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 grid-stagger">
             {offers.map(p => <ProductCard key={p.id} product={p} showWholesale={isWholesale} />)}
           </div>
         )}

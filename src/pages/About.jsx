@@ -1,5 +1,6 @@
 import { MapPin, Phone, Mail, Clock, Heart, Leaf, Award } from 'lucide-react'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useInView } from '../hooks/useInView'
 
 const TEAM = [
   { name: 'Valeria Moreno', role: 'Fundadora & Directora', img: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=120&h=120&fit=crop&crop=face' },
@@ -9,6 +10,9 @@ const TEAM = [
 
 export default function About() {
   usePageTitle('Sobre Nosotros')
+  const [missionRef, missionIn] = useInView()
+  const [teamRef,    teamIn]    = useInView()
+  const [contactRef, contactIn] = useInView()
   return (
     <div>
       {/* Hero */}
@@ -16,15 +20,15 @@ export default function About() {
         <img src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=1400&h=400&fit=crop" alt="Sobre Nosotros" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-primary-900/80 to-primary-700/60 flex items-center">
           <div className="max-w-7xl mx-auto px-6 text-white">
-            <h1 className="text-4xl font-extrabold mb-2">Sobre Nosotros</h1>
-            <p className="text-primary-100 text-lg">Apasionados por las fragancias desde 2018</p>
+            <h1 className="fade-in-up text-4xl font-extrabold mb-2">Sobre Nosotros</h1>
+            <p className="fade-in-up text-primary-100 text-lg" style={{ animationDelay: '100ms' }}>Apasionados por las fragancias desde 2018</p>
           </div>
         </div>
       </div>
 
       {/* Mission / Vision / Values */}
-      <section className="py-14 bg-cream-100 dark:bg-navy-900">
-        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <section ref={missionRef} className="py-14 bg-cream-100 dark:bg-navy-900">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 grid-stagger">
           {[
             { icon: Heart,  title: 'Nuestra Misión', color: 'text-red-500',     bg: 'bg-red-50 dark:bg-red-950',
               text: 'Llevar fragancias de calidad a cada hogar y empresa de Córdoba, con un servicio cercano y accesible tanto para clientes retail como para revendedores.' },
@@ -68,10 +72,10 @@ export default function About() {
       </section>
 
       {/* Team */}
-      <section className="py-14 bg-cream-100 dark:bg-navy-900">
+      <section ref={teamRef} className="py-14 bg-cream-100 dark:bg-navy-900">
         <div className="max-w-4xl mx-auto px-4">
-          <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-10">Nuestro Equipo</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <h2 className={`reveal ${teamIn ? 'show' : ''} text-2xl font-bold text-center text-gray-900 dark:text-white mb-10`}>Nuestro Equipo</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 grid-stagger">
             {TEAM.map(m => (
               <div key={m.name} className="card p-6 text-center">
                 <img src={m.img} alt={m.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-4 ring-4 ring-primary-100 dark:ring-primary-900"
@@ -85,9 +89,9 @@ export default function About() {
       </section>
 
       {/* Contact + Map */}
-      <section className="py-14">
+      <section ref={contactRef} className="py-14">
         <div className="max-w-7xl mx-auto px-4">
-          <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-10">Contacto y Ubicación</h2>
+          <h2 className={`reveal ${contactIn ? 'show' : ''} text-2xl font-bold text-center text-gray-900 dark:text-white mb-10`}>Contacto y Ubicación</h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Contact Form */}
             <div className="card p-8">

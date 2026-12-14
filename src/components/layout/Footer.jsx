@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { MapPin, Phone, Mail, Instagram, Facebook, Clock } from 'lucide-react'
 import { LogoFull } from '../ui/Logo'
 import { WHATSAPP_NUMBER, CONTACT_EMAIL } from '../../config/contact'
+import pkg from '../../../package.json'
 
 export default function Footer() {
   return (
@@ -82,8 +83,21 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-primary-800 dark:border-navy-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-primary-300">
-          <span>© {new Date().getFullYear()} Aura — Aromas Córdoba. Todos los derechos reservados.</span>
-          <span>Hecho con ❤ en Córdoba, Argentina</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>© {new Date().getFullYear()} Aura — Aromas Córdoba. Todos los derechos reservados.</span>
+            <Link to="/terminos" className="hover:text-white transition-colors underline underline-offset-2">Términos y condiciones</Link>
+          </div>
+          <div className="flex items-center gap-4">
+            <span>Producto cordobés 🧉</span>
+            <span className="text-primary-600">|</span>
+            <a href="https://sdv12.com" target="_blank" rel="noopener noreferrer"
+               className="flex items-center gap-1.5 hover:text-white transition-colors">
+              Hecho por
+              <img src="/sdv12-logo.png" alt="sdv12" className="h-4 w-auto opacity-70 hover:opacity-100 transition-opacity" />
+            </a>
+            <span className="text-primary-600">|</span>
+            <span className="font-mono text-primary-400">v{pkg.version}</span>
+          </div>
         </div>
       </div>
     </footer>

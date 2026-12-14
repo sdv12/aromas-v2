@@ -134,8 +134,8 @@ export default function Catalog() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">Catálogo de Productos</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} productos encontrados</p>
+        <h1 className="fade-in-up text-2xl font-bold text-gray-900 dark:text-white mb-1">Catálogo de Productos</h1>
+        <p className="fade-in-up text-sm text-gray-500 dark:text-gray-400" style={{ animationDelay: '80ms' }}>{filtered.length} productos encontrados</p>
       </div>
 
       {/* Tabs */}
@@ -196,11 +196,11 @@ export default function Catalog() {
               <button onClick={resetFilters} className="btn-outline mt-4 text-sm">Limpiar filtros</button>
             </div>
           ) : view === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 grid-stagger">
               {filtered.map(p => <ProductCard key={p.id} product={p} showWholesale={showWholesale} />)}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 grid-stagger">
               {filtered.map(p => <ListProductCard key={p.id} product={p} showWholesale={showWholesale} />)}
             </div>
           )}

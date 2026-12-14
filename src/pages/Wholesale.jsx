@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Crown, CheckCircle, Phone, Mail, ArrowRight, Package, TrendingUp, Users, Truck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useInView } from '../hooks/useInView'
 import { WHATSAPP_NUMBER, CONTACT_EMAIL } from '../config/contact'
 
 const BENEFITS = [
@@ -57,13 +58,15 @@ const PROMOS_WS = [
 export default function Wholesale() {
   usePageTitle('Venta Mayorista')
   const { user, openSignup } = useAuth()
+  const [benRef, benIn]   = useInView()
+  const [promoRef, promoIn] = useInView()
 
   return (
     <div>
       {/* Hero */}
       <div className="bg-gradient-to-br from-primary-700 to-primary-900 text-white py-16 px-4 text-center">
-        <Crown size={48} className="mx-auto text-yellow-300 mb-4" />
-        <h1 className="text-4xl font-extrabold mb-3">Venta Mayorista Aura</h1>
+        <Crown size={48} className="fade-in-up mx-auto text-yellow-300 mb-4" />
+        <h1 className="fade-in-up text-4xl font-extrabold mb-3" style={{ animationDelay: '80ms' }}>Venta Mayorista Aura</h1>
         <p className="text-primary-100 text-lg max-w-xl mx-auto mb-6">
           Precios especiales desde 24 unidades para revendedores, distribuidores y empresas. Fragancias exclusivas con descuentos por volumen.
         </p>
@@ -83,12 +86,12 @@ export default function Wholesale() {
       </div>
 
       {/* Benefits */}
-      <section className="py-14 bg-cream-100 dark:bg-navy-900">
+      <section ref={benRef} className="py-14 bg-cream-100 dark:bg-navy-900">
         <div className="max-w-5xl mx-auto px-4">
-          <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-10">
+          <h2 className={`reveal ${benIn ? 'show' : ''} text-2xl font-bold text-center text-gray-900 dark:text-white mb-10`}>
             Beneficios del Programa Mayorista
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 grid-stagger">
             {BENEFITS.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="card p-6 text-center">
                 <div className="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center mx-auto mb-4">
@@ -103,9 +106,9 @@ export default function Wholesale() {
       </section>
 
       {/* Promos por producto */}
-      <section className="py-14 bg-primary-900 dark:bg-navy-950">
+      <section ref={promoRef} className="py-14 bg-primary-900 dark:bg-navy-950">
         <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-10">
+          <div className={`reveal ${promoIn ? 'show' : ''} text-center mb-10`}>
             <p className="text-accent-400 text-xs font-semibold tracking-[0.25em] uppercase mb-2">Precios Mayoristas</p>
             <h2 className="text-2xl font-bold text-white mb-2">Promos por Producto</h2>
             <p className="text-primary-300 text-sm">Elegí el producto y la cantidad — los precios bajan cuanto más pedís</p>
