@@ -128,6 +128,7 @@ export default function Home() {
     const { promo, qty } = promoModal
     const fragLabel = selectedFragancia ? ` — ${selectedFragancia}` : ''
     const item = {
+      catalog: 'promo',
       id: `promo-${promo.producto.replace(/\s+/g, '-').toLowerCase()}-${qty}-${selectedFragancia.replace(/\s+/g,'-')}`,
       name: `[PROMO] ${promo.producto}${fragLabel} — Pack ${qty} u. (${promo.presentacion})`,
       price: qty === 24 ? promo.uni24 : promo.uni48,
@@ -145,6 +146,7 @@ export default function Home() {
 
   const addPromoToCart = (promo, qty) => {
     const item = {
+      catalog: 'promo',
       id: `promo-${promo.producto.replace(/\s+/g, '-').toLowerCase()}-${qty}`,
       name: `${promo.producto} — Pack ${qty} u. (${promo.presentacion})`,
       price: qty === 24 ? promo.uni24 : promo.uni48,

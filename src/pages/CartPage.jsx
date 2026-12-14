@@ -11,6 +11,7 @@ import { useCart }    from '../context/CartContext'
 import { useAuth }    from '../context/AuthContext'
 import { useOrders }  from '../context/OrdersContext'
 import { WHATSAPP_NUMBER } from '../config/contact'
+import { enviarAlPanel } from '../services/pedidosPanel'
 
 const FREE_THRESHOLD     = 120000
 const CORDOBA_COST       = 8000
@@ -197,6 +198,11 @@ export default function CartPage() {
 
   const handleConfirm = async () => {
     if (!validate()) { setFormOpen(true); return }
+    enviarAlPanel({
+      items, customer, isWholesale, total,
+      envio: shippingOpt.label,
+      pago: payMethod === 'efectivo' ? 'Efectivo' : 'Transferencia',
+    })
     await addOrder({
       items: items.map(i => ({ ...i })),
       subtotal: sub,

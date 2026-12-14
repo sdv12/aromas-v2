@@ -61,17 +61,29 @@ function toLandingProduct(prod, variante, multiPresentacion) {
   }
 }
 
+const POR_PAGINA = 200 // máximo que entrega el panel por pedido
+
+/** Trae todos los productos, de a páginas. */
+async function fetchProductos(signal) {
+  const todos = new Map()
+  for (let offset = 0; offset < 10000; offset += POR_PAGINA) {
+    const r = await fetch(`${BASE}/api/publico/${SLUG}/productos?limit=${POR_PAGINA}&offset=${offset}`, { signal })
+    if (!r.ok) throw new Error(`Catálogo: HTTP ${r.status}`)
+    const { productos = [] } = await r.json()
+    for (const p of productos) todos.set(p.id, p)
+    if (productos.length < POR_PAGINA) break
+  }
+  return [...todos.values()]
+}
+
 /** Descarga productos + metadatos del catálogo del panel. */
 export async function fetchCatalog(signal) {
   if (!BASE) throw new Error('VITE_CATALOG_API_URL no configurada')
 
-  const [rProd, rMeta] = await Promise.all([
-    fetch(`${BASE}/api/publico/${SLUG}/productos?limit=300`, { signal }),
+  const [productos, rMeta] = await Promise.all([
+    fetchProductos(signal),
     fetch(`${BASE}/api/publico/${SLUG}/meta`, { signal }),
   ])
-  if (!rProd.ok) throw new Error(`Catálogo: HTTP ${rProd.status}`)
-
-  const { productos = [] } = await rProd.json()
   const meta = rMeta.ok ? await rMeta.json() : null
 
   const products = []
