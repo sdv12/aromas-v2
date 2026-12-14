@@ -8,6 +8,7 @@ import { useCart }     from '../context/CartContext'
 import { useToast }    from '../context/ToastContext'
 import { useRecentlyViewed } from '../hooks/useRecentlyViewed'
 import { usePageTitle }      from '../hooks/usePageTitle'
+import { useInView }         from '../hooks/useInView'
 import { WHATSAPP_NUMBER }   from '../config/contact'
 
 const SLIDES = [
@@ -107,6 +108,12 @@ export default function Home() {
 
   // Si Firebase no tiene productos con isFeatured, usamos el demo hardcodeado
   const displayFeatured = featured.length > 0 ? featured : FEATURED_DEMO
+
+  // Scroll reveal por sección
+  const [catRef,   catIn]   = useInView()
+  const [featRef,  featIn]  = useInView()
+  const [promoRef, promoIn] = useInView()
+  const [testRef,  testIn]  = useInView()
 
   // Modal de fragancia para promos
   const [promoModal, setPromoModal] = useState(null) // { promo, qty }
@@ -218,7 +225,7 @@ export default function Home() {
 
       {/* Features bar — navy elegante */}
       <section className="bg-primary-700 dark:bg-navy-900 text-white py-5 border-b border-primary-800/50">
-        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4 mount-stagger">
           {FEATURES.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex items-center gap-3">
               <Icon size={18} className="text-accent-400 shrink-0" />
@@ -232,22 +239,27 @@ export default function Home() {
       </section>
 
       {/* Categories */}
-      <section className="py-16 bg-cream-100 dark:bg-navy-900">
+      <section ref={catRef} className="py-16 bg-cream-100 dark:bg-navy-900">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-10">
+          <div className={`reveal ${catIn ? 'show' : ''} text-center mb-10`}>
             <h2 className="font-display text-3xl md:text-4xl font-medium text-gray-900 dark:text-white">Explorar por Categoría</h2>
             <div className="w-10 h-0.5 mx-auto mt-3" style={{ backgroundColor: '#b6a183' }} />
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {CATEGORIES.map(cat => (
-              <Link
+            {CATEGORIES.map((cat, i) => (
+              <div
                 key={cat.id}
-                to={`/catalogo?categoria=${cat.id}`}
-                className="card p-4 flex flex-col items-center gap-2 hover:shadow-md hover:-translate-y-1 transition-all text-center group"
+                className={`reveal ${catIn ? 'show' : ''}`}
+                style={{ transitionDelay: catIn ? `${i * 55}ms` : '0ms' }}
               >
-                <span className="text-3xl group-hover:scale-110 transition-transform">{cat.icon}</span>
-                <span className="text-xs font-medium text-gray-700 dark:text-blue-200">{cat.label}</span>
-              </Link>
+                <Link
+                  to={`/catalogo?categoria=${cat.id}`}
+                  className="card p-4 flex flex-col items-center gap-2 hover:shadow-md hover:-translate-y-1 transition-all text-center group w-full"
+                >
+                  <span className="text-3xl group-hover:scale-110 transition-transform">{cat.icon}</span>
+                  <span className="text-xs font-medium text-gray-700 dark:text-blue-200">{cat.label}</span>
+                </Link>
+              </div>
             ))}
           </div>
         </div>
@@ -257,8 +269,8 @@ export default function Home() {
 
       {/* Featured — marquee infinito */}
       <section className="py-14">
-        <div className="max-w-7xl mx-auto px-4 mb-8">
-          <div className="flex items-center justify-between">
+        <div ref={featRef} className="max-w-7xl mx-auto px-4 mb-8">
+          <div className={`reveal ${featIn ? 'show' : ''} flex items-center justify-between`}>
             <h2 className="font-display text-3xl font-medium text-gray-900 dark:text-white">Productos Destacados</h2>
             <Link to="/catalogo" className="text-primary-600 hover:underline text-sm font-medium flex items-center gap-1">
               Ver todos <ArrowRight size={16} />
@@ -314,16 +326,20 @@ export default function Home() {
       )}
 
       {/* Promos Mayoristas */}
-      <section className="py-14 bg-primary-900 dark:bg-navy-950">
+      <section ref={promoRef} className="py-14 bg-primary-900 dark:bg-navy-950">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-10">
+          <div className={`reveal ${promoIn ? 'show' : ''} text-center mb-10`}>
             <p className="text-accent-400 text-xs font-semibold tracking-[0.25em] uppercase mb-2">Venta Mayorista</p>
             <h2 className="font-display text-3xl font-medium text-white mb-2">Promos del Mes</h2>
             <p className="text-primary-300 text-sm">Precios especiales por volumen — desde 24 unidades</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-            {PROMOS.map(p => (
-              <div key={p.producto} className="bg-primary-800/60 dark:bg-navy-900 border border-primary-700 dark:border-navy-700 rounded-2xl p-5 flex flex-col gap-4">
+            {PROMOS.map((p, i) => (
+              <div
+                key={p.producto}
+                className={`reveal ${promoIn ? 'show' : ''} bg-primary-800/60 dark:bg-navy-900 border border-primary-700 dark:border-navy-700 rounded-2xl p-5 flex flex-col gap-4`}
+                style={{ transitionDelay: promoIn ? `${i * 70}ms` : '0ms' }}
+              >
                 <div>
                   <span className="text-2xl">{p.icon}</span>
                   <p className="font-bold text-white text-sm mt-2 leading-tight">{p.producto}</p>
@@ -358,16 +374,20 @@ export default function Home() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-14 bg-cream-100 dark:bg-navy-900">
+      <section ref={testRef} className="py-14 bg-cream-100 dark:bg-navy-900">
         <div className="max-w-7xl mx-auto px-4">
-          <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-10">Lo que dicen nuestros clientes</h2>
+          <h2 className={`reveal ${testIn ? 'show' : ''} text-2xl font-bold text-center text-gray-900 dark:text-white mb-10`}>Lo que dicen nuestros clientes</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               { name: 'Valentina R.',        role: 'Cliente minorista',  text: 'Los difusores son increíbles, el aroma dura todo el día. Ya pedí tres veces y siempre llegan rápido.', rating: 5 },
               { name: 'Distribuidora Flores', role: 'Cliente mayorista', text: 'Trabajamos con Aromas Córdoba hace 2 años. La calidad y los precios mayoristas son inmejorables para nuestro negocio.', rating: 5 },
               { name: 'Lucía M.',            role: 'Cliente retail',     text: 'Las velas son artesanales de verdad. El Set de 3 Velas Premium fue el regalo perfecto para el cumpleaños de mi mamá.', rating: 5 },
-            ].map(t => (
-              <div key={t.name} className="card p-6">
+            ].map((t, i) => (
+              <div
+                key={t.name}
+                className={`reveal ${testIn ? 'show' : ''} card p-6`}
+                style={{ transitionDelay: testIn ? `${i * 100}ms` : '0ms' }}
+              >
                 <div className="flex mb-3">
                   {[1,2,3,4,5].map(s => <Star key={s} size={16} className={s <= t.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />)}
                 </div>
