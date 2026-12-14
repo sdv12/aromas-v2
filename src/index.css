@@ -283,9 +283,6 @@
 }
 .whatsapp-pulse { animation: pulse-wa 2s infinite; }
 
-/* ─── Product card actions ────────────────────────────────── */
-.product-card:hover .product-actions { opacity: 1; transform: translateY(0); }
-.product-actions { opacity: 0; transform: translateY(8px); transition: all 0.25s ease; }
 
 /* ─── Carousel dots ───────────────────────────────────────── */
 .dot-active   { background-color: #b6a183; width: 1.5rem; }

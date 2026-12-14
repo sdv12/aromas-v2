@@ -129,18 +129,6 @@ export default function ProductCard({ product, showWholesale: _showWholesale }) 
           <Heart size={15} fill={isFavorite(product.id) ? 'currentColor' : 'none'} />
         </button>
 
-        {/* Add to cart overlay — hidden when out of stock */}
-        {!outOfStock && (
-          <div className="product-actions absolute bottom-0 left-0 right-0 p-2 z-10">
-            <button
-              onClick={handleAddToCart}
-              className="w-full btn-primary py-2 text-sm flex items-center justify-center gap-1.5 shadow-lg"
-            >
-              <ShoppingCart size={15} />
-              {canBuy ? 'Agregar al carrito' : 'Iniciar sesión'}
-            </button>
-          </div>
-        )}
       </Link>
 
       {/* Info */}
