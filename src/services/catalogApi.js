@@ -76,16 +76,77 @@ async function fetchProductos(signal) {
   return [...todos.values()]
 }
 
-/** Descarga productos + metadatos del catálogo del panel. */
-export async function fetchCatalog(signal) {
-  if (!BASE) throw new Error('VITE_CATALOG_API_URL no configurada')
+// ------------------------------------------------------------
+// Carga incremental con respaldo en el navegador
+// 1. Se muestra al instante la copia guardada (si hay).
+// 2. Se consulta el índice del panel: versión + huella de cada producto.
+//    Si la versión es la misma, no se baja nada más.
+// 3. Si cambió, se piden SOLO los productos con huella distinta y se sacan
+//    los que ya no están. Si algo falla, carga completa como siempre.
+// ------------------------------------------------------------
+const CLAVE_RESPALDO = `aromas:catalogo:${SLUG}:v1`
+const POR_LOTE = 50 // ids por pedido (la URL no puede ser enorme)
 
-  const [productos, rMeta] = await Promise.all([
-    fetchProductos(signal),
-    fetch(`${BASE}/api/publico/${SLUG}/meta`, { signal }),
-  ])
-  const meta = rMeta.ok ? await rMeta.json() : null
+function leerRespaldoCrudo() {
+  try {
+    const r = JSON.parse(localStorage.getItem(CLAVE_RESPALDO))
+    if (r && r.v === 1 && typeof r.version === 'string' && Array.isArray(r.productos)) return r
+  } catch { /* respaldo dañado o sin acceso */ }
+  return null
+}
 
+function guardarRespaldo(respaldo) {
+  try {
+    localStorage.setItem(CLAVE_RESPALDO, JSON.stringify(respaldo))
+  } catch {
+    // sin espacio: mejor no guardar nada que guardar algo a medias
+    try { localStorage.removeItem(CLAVE_RESPALDO) } catch { /* nada */ }
+  }
+}
+
+async function fetchIndice(signal) {
+  const r = await fetch(`${BASE}/api/publico/${SLUG}/indice`, { signal })
+  if (!r.ok) throw new Error(`Índice: HTTP ${r.status}`)
+  const indice = await r.json()
+  if (typeof indice?.version !== 'string' || !Array.isArray(indice.productos)) throw new Error('Índice inválido')
+  return indice
+}
+
+async function fetchPorIds(ids, signal) {
+  const lotes = []
+  for (let i = 0; i < ids.length; i += POR_LOTE) lotes.push(ids.slice(i, i + POR_LOTE))
+  const out = []
+  // de a 4 pedidos a la vez para no saturar
+  for (let i = 0; i < lotes.length; i += 4) {
+    const res = await Promise.all(lotes.slice(i, i + 4).map(async (lote) => {
+      const r = await fetch(`${BASE}/api/publico/${SLUG}/productos?ids=${lote.join(',')}`, { signal })
+      if (!r.ok) throw new Error(`Catálogo: HTTP ${r.status}`)
+      return (await r.json()).productos || []
+    }))
+    for (const ps of res) out.push(...ps)
+  }
+  return out
+}
+
+/** Productos crudos del panel, bajando solo lo que cambió desde la última visita. */
+async function fetchProductosIncremental(signal) {
+  const indice = await fetchIndice(signal)
+  const previo = leerRespaldoCrudo()
+  if (previo && previo.version === indice.version) return { productos: previo.productos, version: indice.version }
+
+  const guardados = new Map((previo?.productos || []).map((p) => [p.id, p]))
+  const faltan = indice.productos.filter(([id, h]) => guardados.get(id)?._h !== h).map(([id]) => id)
+  const nuevos = new Map((faltan.length ? await fetchPorIds(faltan, signal) : []).map((p) => [p.id, p]))
+  const productos = []
+  for (const [id, h] of indice.productos) {
+    const p = nuevos.has(id) ? { ...nuevos.get(id), _h: h } : guardados.get(id)
+    if (p) productos.push(p)
+  }
+  return { productos, version: indice.version }
+}
+
+/** Convierte productos crudos del panel + meta al shape de la landing. */
+function armarCatalogo(productos, meta) {
   const products = []
   for (const prod of productos) {
     const presentaciones = prod.presentaciones?.length
@@ -109,4 +170,35 @@ export async function fetchCatalog(signal) {
   const brands = [...new Set(products.map((p) => p.brand).filter(Boolean))].sort()
 
   return { products, categories, brands, meta }
+}
+
+/** Catálogo guardado de la visita anterior (para mostrar al instante) o null. */
+export function leerRespaldo() {
+  if (!BASE) return null
+  const r = leerRespaldoCrudo()
+  return r ? armarCatalogo(r.productos, r.meta) : null
+}
+
+/** Descarga productos + metadatos del catálogo del panel (incremental). */
+export async function fetchCatalog(signal) {
+  if (!BASE) throw new Error('VITE_CATALOG_API_URL no configurada')
+
+  const metaP = fetch(`${BASE}/api/publico/${SLUG}/meta`, { signal })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch((e) => { if (e.name === 'AbortError') throw e; return null })
+
+  let productos
+  let version = null
+  try {
+    ({ productos, version } = await fetchProductosIncremental(signal))
+  } catch (e) {
+    if (e.name === 'AbortError') throw e
+    // eslint-disable-next-line no-console
+    console.warn('[catálogo] carga incremental no disponible, cargo todo:', e)
+    productos = await fetchProductos(signal)
+  }
+  const meta = (await metaP) ?? leerRespaldoCrudo()?.meta ?? null
+  if (version) guardarRespaldo({ v: 1, version, productos, meta, guardado: Date.now() })
+
+  return armarCatalogo(productos, meta)
 }

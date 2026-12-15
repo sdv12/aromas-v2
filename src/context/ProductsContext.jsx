@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../config/firebase'
 import { CATEGORIES, BRANDS } from '../data/products'
-import { fetchCatalog, USING_PANEL } from '../services/catalogApi'
+import { fetchCatalog, leerRespaldo, USING_PANEL } from '../services/catalogApi'
 
 const ProductsContext = createContext()
 
@@ -13,10 +13,12 @@ const ProductsContext = createContext()
 const POLL_MS = 5 * 60 * 1000
 
 export function ProductsProvider({ children }) {
-  const [products,   setProducts]   = useState([])
-  const [categories, setCategories] = useState(CATEGORIES)
-  const [brands,     setBrands]     = useState(BRANDS)
-  const [loading,    setLoading]    = useState(true)
+  // Copia de la visita anterior: se muestra al instante mientras se actualiza.
+  const [respaldo]                  = useState(() => (USING_PANEL ? leerRespaldo() : null))
+  const [products,   setProducts]   = useState(() => respaldo?.products ?? [])
+  const [categories, setCategories] = useState(() => (respaldo?.categories?.length ? respaldo.categories : CATEGORIES))
+  const [brands,     setBrands]     = useState(() => (respaldo?.brands?.length ? respaldo.brands : BRANDS))
+  const [loading,    setLoading]    = useState(() => !respaldo)
   const [error,      setError]      = useState(null)
 
   // ---------- Fuente: Panel de administración (API pública) ----------
