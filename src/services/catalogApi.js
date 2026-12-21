@@ -48,8 +48,11 @@ function toLandingProduct(prod, variante, multiPresentacion) {
       Object.entries(precios).map(([code, v]) => [code, num(v?.precio)]),
     ),
     stock: num(variante.stock),
-    image: prod.imagenes?.[0] || '',
-    images: prod.imagenes || [],
+    // foto propia de la fragancia (si tiene) primero; si no, las del producto
+    image: variante.imagen || prod.imagenes?.[0] || '',
+    images: variante.imagen
+      ? [variante.imagen, ...(prod.imagenes || []).filter((i) => i !== variante.imagen)]
+      : prod.imagenes || [],
     tags: Array.isArray(attrs.tags) ? attrs.tags : [],
     rating: num(attrs.rating) || 4.6,
     reviews: num(attrs.reviews) || 0,
