@@ -15,6 +15,7 @@ import { useRecentlyViewed }  from '../hooks/useRecentlyViewed'
 import { usePageTitle }       from '../hooks/usePageTitle'
 import { WHATSAPP_NUMBER }    from '../config/contact'
 import ProductCard            from '../components/products/ProductCard'
+import { avisarCuandoHaya, USING_PANEL } from '../services/catalogApi'
 
 function StockBadge({ stock }) {
   if (stock === 0)   return <span className="flex items-center gap-1.5 text-sm font-semibold text-red-600"><XCircle size={16} /> Sin stock</span>
@@ -92,16 +93,38 @@ export default function ProductDetail() {
     }
   }
 
-  const handleNotify = () => {
+  const [notifying, setNotifying] = useState(false)
+  const handleNotify = async () => {
     if (!user) { openLogin(); return }
-    const alerts = JSON.parse(localStorage.getItem('aromascba_stock_alerts') || '[]')
-    const already = alerts.some(a => a.productId === product.id && a.email === user.email)
-    if (!already) {
-      alerts.push({ productId: product.id, productName: product.name, email: user.email, date: new Date().toISOString() })
-      localStorage.setItem('aromascba_stock_alerts', JSON.stringify(alerts))
+    if (notifySent || notifying) return
+    if (!USING_PANEL || !product.sku) {
+      const alerts = JSON.parse(localStorage.getItem('aromascba_stock_alerts') || '[]')
+      if (!alerts.some(a => a.productId === product.id && a.email === user.email)) {
+        alerts.push({ productId: product.id, productName: product.name, email: user.email, date: new Date().toISOString() })
+        localStorage.setItem('aromascba_stock_alerts', JSON.stringify(alerts))
+      }
+      setNotifySent(true)
+      addToast({ type: 'info', title: 'Alerta registrada', message: `Te avisamos cuando "${product.name}" tenga stock.` })
+      return
     }
-    setNotifySent(true)
-    addToast({ type: 'info', title: 'Alerta registrada', message: `Te avisamos cuando "${product.name}" tenga stock.` })
+    setNotifying(true)
+    try {
+      const estado = await avisarCuandoHaya({ sku: product.sku, email: user.email, nombre: user.name })
+      if (estado === 'hay_stock') {
+        addToast({ type: 'success', title: '¡Ya hay stock!', message: `"${product.name}" volvió a estar disponible. Recargá la página para comprarlo.` })
+      } else {
+        setNotifySent(true)
+        addToast({
+          type: 'info',
+          title: estado === 'ya_anotado' ? 'Ya estabas anotado' : 'Alerta registrada',
+          message: `Te mandamos un mail a ${user.email} cuando "${product.name}" tenga stock.`,
+        })
+      }
+    } catch (e) {
+      addToast({ type: 'error', title: 'No pudimos anotarte', message: e.message || 'Probá de nuevo en un rato.' })
+    } finally {
+      setNotifying(false)
+    }
   }
 
   const handleShare = () => {
@@ -246,6 +269,7 @@ export default function ProductDetail() {
             /* ── Sin stock: botón notificación ── */
             <button
               onClick={handleNotify}
+              disabled={notifying}
               className={`flex items-center justify-center gap-2 font-semibold py-3 px-5 rounded-lg transition-all mb-4 ${
                 notifySent
                   ? 'bg-primary-50 dark:bg-navy-800 text-primary-600 dark:text-primary-400 border-2 border-primary-200 dark:border-navy-700'
@@ -253,7 +277,7 @@ export default function ProductDetail() {
               }`}
             >
               {notifySent ? <BellRing size={18} /> : <Bell size={18} />}
-              {notifySent ? '¡Te avisamos cuando haya stock!' : 'Avisame cuando haya stock'}
+              {notifySent ? '¡Te avisamos cuando haya stock!' : notifying ? 'Anotando…' : 'Avisame cuando haya stock'}
             </button>
           ) : (
             /* ── Con stock: selector de cantidad + botón agregar ── */

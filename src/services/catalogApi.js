@@ -205,3 +205,19 @@ export async function fetchCatalog(signal) {
 
   return armarCatalogo(productos, meta)
 }
+
+/**
+ * "Avisame cuando haya stock": anota al cliente en el panel. El mail le
+ * llega cuando vuelve el stock. Devuelve "anotado" | "ya_anotado" | "hay_stock".
+ */
+export async function avisarCuandoHaya({ sku, email, nombre }) {
+  if (!BASE) throw new Error('VITE_CATALOG_API_URL no configurada')
+  const r = await fetch(`${BASE}/api/publico/${SLUG}/avisame`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sku, email, nombre }),
+  })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(data.error || 'No se pudo anotar el aviso')
+  return data.estado
+}
