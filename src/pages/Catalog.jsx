@@ -109,7 +109,7 @@ export default function Catalog() {
       )
     }
 
-    if (filters.categories.length) list = list.filter(p => filters.categories.includes(p.category))
+    if (filters.categories.length) list = list.filter(p => (p.categories || [p.category]).some(c => filters.categories.includes(c)))
     if (filters.brands.length)     list = list.filter(p => filters.brands.includes(p.brand))
     if (filters.onlyOffer)         list = list.filter(p => p.isOffer)
     if (filters.onlyFeatured)      list = list.filter(p => p.isFeatured)

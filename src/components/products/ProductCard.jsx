@@ -149,14 +149,14 @@ export default function ProductCard({ product, showWholesale: _showWholesale }) 
         <div className="mt-auto pt-2 border-t border-cream-200 dark:border-navy-700 space-y-0.5">
           {[
             { label: 'Minorista',     price: product.price },
-            { label: 'May. mín. 3',  price: product.wholesalePrice },
-            { label: 'May. mín. 48', price: Math.round(product.wholesalePrice * 0.968) },
-            { label: 'May. mín. 120',price: Math.round(product.wholesalePrice * 0.945) },
-          ].map(({ label, price }) => (
+            { label: 'May. mín. 3',   price: product.tierPrices ? product.tierPrices.min3 : product.wholesalePrice },
+            { label: 'May. mín. 48',  price: product.tierPrices?.min48 },
+            { label: 'May. mín. 120', price: product.tierPrices?.min120 },
+          ].filter(({ price }) => price > 0).map(({ label, price }) => (
             <div key={label} className="flex justify-between items-center">
               <span className="text-[9px] text-gray-400 dark:text-gray-500">{label}</span>
               <span className={`text-xs font-semibold ${outOfStock ? 'text-gray-400' : 'text-gray-800 dark:text-gray-100'}`}>
-                ${price.toLocaleString('es-AR')}
+                ${price.toLocaleString('es-AR', { maximumFractionDigits: 2 })}
               </span>
             </div>
           ))}

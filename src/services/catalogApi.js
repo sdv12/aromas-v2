@@ -23,6 +23,10 @@ function toLandingProduct(prod, variante, multiPresentacion) {
     num(precios.minorista?.precio) ||
     num(Object.values(precios)[0]?.precio)
   const mayorista = num(precios.mayorista?.precio) || minorista
+  // precio de una lista por su nombre en el panel (o su código): 0 si no está cargado
+  const lista = (nombre, code) =>
+    num(Object.values(precios).find((x) => x?.nombre?.trim().toLowerCase() === nombre)?.precio) ||
+    num(precios[code]?.precio)
 
   const attrs = prod.atributos || {}
   const tamano = variante.tamano
@@ -40,10 +44,20 @@ function toLandingProduct(prod, variante, multiPresentacion) {
     brand: prod.marca || 'Aromas Córdoba',
     category: prod.categoria_slug || 'sin-categoria',
     categoryLabel: prod.categoria || null,
+    // todas las categorías del producto (principal, adicionales y sus padres)
+    categories: Array.isArray(prod.categorias) && prod.categorias.length
+      ? prod.categorias
+      : [prod.categoria_slug || 'sin-categoria'],
     description: prod.descripcion || '',
     size: tamano,
     price: minorista,
     wholesalePrice: mayorista,
+    // precios por cantidad tal cual están en el panel (0 = no cargado, no se muestra)
+    tierPrices: {
+      min3: lista('mayorista 1', 'mayorista'),
+      min48: lista('mayorista 2', 'distribuidor'),
+      min120: lista('mayorista 3', 'mayorista_3'),
+    },
     prices: Object.fromEntries(
       Object.entries(precios).map(([code, v]) => [code, num(v?.precio)]),
     ),

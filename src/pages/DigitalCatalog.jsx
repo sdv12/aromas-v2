@@ -85,7 +85,7 @@ export default function DigitalCatalog() {
 
   const filtered = useMemo(() => {
     let list = [...products].filter(p => p.stock > 0 || true)
-    if (selectedCat !== 'all') list = list.filter(p => p.category === selectedCat)
+    if (selectedCat !== 'all') list = list.filter(p => (p.categories || [p.category]).includes(selectedCat))
     return list
   }, [products, selectedCat])
 
